@@ -25,6 +25,7 @@ import { TrendSparkline } from './components/TrendSparkline';
 import { SensorBoxTwin } from './components/SensorBoxTwin';
 import { AboutTechView } from './components/AboutTechView';
 import { PushNotificationBanner } from './components/PushNotificationBanner';
+import { playSentinelRing } from './utils/alertSound';
 
 type ActiveTab = 'home' | 'tech';
 
@@ -52,6 +53,7 @@ export function App() {
     'IDLE' | 'COUNTDOWN' | 'DISPATCHED' | 'CANCELLED'
   >('IDLE');
   const [dispatchCountdown, setDispatchCountdown] = useState<number | null>(null);
+  const [soundMuted, setSoundMuted] = useState<boolean>(false);
 
   const t = TRANSLATIONS[locale];
 
@@ -210,6 +212,16 @@ export function App() {
     return () => window.clearTimeout(id);
   }, [dispatchStatus, dispatchCountdown]);
 
+  // Ring owner periodically while countdown is active (unless muted)
+  useEffect(() => {
+    if (dispatchStatus !== 'COUNTDOWN' || soundMuted) return;
+    playSentinelRing();
+    const ringId = window.setInterval(() => {
+      playSentinelRing();
+    }, 2400);
+    return () => window.clearInterval(ringId);
+  }, [dispatchStatus, soundMuted]);
+
   const handleCancelDispatch = () => {
     setDispatchStatus('CANCELLED');
     setDispatchCountdown(null);
@@ -344,6 +356,8 @@ export function App() {
               callTriggered={isCallTriggered}
               dispatchCountdown={dispatchCountdown}
               dispatchStatus={dispatchStatus}
+              soundMuted={soundMuted}
+              onToggleSound={() => setSoundMuted((m) => !m)}
               onCancelDispatch={handleCancelDispatch}
               onAcknowledge={() => setAcknowledgedKey(stateKey)}
               onCallElder={() => {

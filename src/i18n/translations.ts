@@ -24,6 +24,8 @@ export interface Translations {
   agentBadgeLocal: string;
   dispatch: {
     countdownTitle: string;
+    ringingBadge: string;
+    mutedBadge: string;
     countdownSub: string;
     cancelBtn: string;
     dispatchedTitle: string;
@@ -164,8 +166,10 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     agentBadgeAi: 'Cloudflare AI',
     agentBadgeLocal: '系統內建',
     dispatch: {
-      countdownTitle: 'AI 主動應變：未讀時將自動通報 119',
-      countdownSub: '秒後自動發送消防局（模擬）',
+      countdownTitle: 'AI 正在鈴聲呼叫主人（未回應將報案 119）',
+      ringingBadge: '鈴聲呼叫中',
+      mutedBadge: '已靜音',
+      countdownSub: '秒後無回應將自動通報 119（模擬）',
       cancelBtn: '我已看到・取消通報',
       dispatchedTitle: '已自動通報 119 消防局（模擬演練）',
       dispatchedBody: '因家屬未讀取緊急通知，AI Agent 已自動傳送台北老家位置與持續氣體異常報告至鄰近消防分隊，並同步推播家屬。',
@@ -323,8 +327,10 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     agentBadgeAi: 'Cloudflare AI',
     agentBadgeLocal: 'Built-in',
     dispatch: {
-      countdownTitle: 'Autonomous Escalation: Auto-119 Alert',
-      countdownSub: 's until simulated 119 dispatch',
+      countdownTitle: 'AI Ringing Owner (Auto-119 if No Reply)',
+      ringingBadge: 'Ringing',
+      mutedBadge: 'Muted',
+      countdownSub: 's left before simulated 119 dispatch',
       cancelBtn: 'I Saw This · Cancel 119',
       dispatchedTitle: 'Auto-Dispatched to 119 Fire Dept (Simulated)',
       dispatchedBody: 'No family response detected. AI Agent automatically sent home location & sustained gas hazard telemetry to local 119 dispatch.',

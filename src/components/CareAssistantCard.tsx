@@ -6,6 +6,8 @@ import {
   ShieldAlert,
   Siren,
   Sparkles,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
 import type {
   CareAskResponse,
@@ -21,6 +23,8 @@ interface CareAssistantCardProps {
   callTriggered: boolean;
   dispatchCountdown: number | null;
   dispatchStatus: 'IDLE' | 'COUNTDOWN' | 'DISPATCHED' | 'CANCELLED';
+  soundMuted: boolean;
+  onToggleSound: () => void;
   onCancelDispatch: () => void;
   onAcknowledge: () => void;
   onCallElder: () => void;
@@ -35,6 +39,8 @@ export function CareAssistantCard({
   callTriggered,
   dispatchCountdown,
   dispatchStatus,
+  soundMuted,
+  onToggleSound,
   onCancelDispatch,
   onAcknowledge,
   onCallElder,
@@ -118,9 +124,28 @@ export function CareAssistantCard({
           </div>
         ) : dispatchStatus === 'COUNTDOWN' && dispatchCountdown !== null ? (
           <div className="mt-3 rounded-2xl bg-rose-50 border border-rose-200 p-3">
-            <div className="flex items-center gap-1.5 text-xs font-bold text-rose-800">
-              <Siren className="h-4 w-4 text-rose-600 animate-pulse shrink-0" />
-              <span>{t.dispatch.countdownTitle}</span>
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 text-xs font-bold text-rose-800">
+                <Siren className="h-4 w-4 text-rose-600 animate-pulse shrink-0" />
+                <span>{t.dispatch.countdownTitle}</span>
+              </div>
+              <button
+                type="button"
+                onClick={onToggleSound}
+                className="inline-flex items-center gap-1 rounded-full bg-white border border-rose-200 px-2 py-0.5 text-[10px] font-semibold text-rose-700 hover:bg-rose-100 cursor-pointer shrink-0"
+              >
+                {soundMuted ? (
+                  <>
+                    <VolumeX className="h-3 w-3" />
+                    {t.dispatch.mutedBadge}
+                  </>
+                ) : (
+                  <>
+                    <Volume2 className="h-3 w-3 animate-pulse" />
+                    {t.dispatch.ringingBadge}
+                  </>
+                )}
+              </button>
             </div>
             <div className="mt-2 flex items-center justify-between gap-2">
               <span className="text-xs font-bold text-rose-700 font-mono">
