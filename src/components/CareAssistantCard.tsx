@@ -34,12 +34,23 @@ export function CareAssistantCard({
       <div className={`absolute left-0 top-0 bottom-0 w-1.5 ${accentBar}`} />
 
       <div className="pl-2">
-        <div className="flex items-center gap-2 mb-1.5">
-          <div className="flex h-6 w-6 items-center justify-center rounded-lg bg-[#F3EFE6] text-stone-700">
-            <Sparkles className="h-3.5 w-3.5" />
+        <div className="flex items-center justify-between gap-2 mb-1.5">
+          <div className="flex items-center gap-2">
+            <div className="flex h-6 w-6 items-center justify-center rounded-lg bg-[#F3EFE6] text-stone-700">
+              <Sparkles className="h-3.5 w-3.5" />
+            </div>
+            <span className="text-xs font-bold text-stone-500">
+              {t.aiCardTitle}
+            </span>
           </div>
-          <span className="text-xs font-bold text-stone-500">
-            {t.aiCardTitle}
+          <span
+            className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+              brief.source === 'llm-worker'
+                ? 'bg-sky-50 text-sky-700 border border-sky-200'
+                : 'bg-stone-100 text-stone-500'
+            }`}
+          >
+            {brief.source === 'llm-worker' ? 'Cloudflare AI' : '系統內建'}
           </span>
         </div>
 

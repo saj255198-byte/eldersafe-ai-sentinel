@@ -15,6 +15,8 @@ import type {
 } from './types/telemetry';
 import { evaluateTelemetryAt } from './engines/anomalyEngine';
 import { buildLocalCareBrief } from './adapters/mockCareAdapter';
+import { WorkerGeminiAdapter } from './adapters/workerGeminiAdapter';
+import type { CareAssistantResponse } from './adapters/careAssistant';
 import { TRANSLATIONS } from './i18n/translations';
 import { MobileFrame } from './components/MobileFrame';
 import { StatusHeroCard } from './components/StatusHeroCard';
@@ -130,7 +132,9 @@ export function App() {
     );
   }, [currentTimeline, currentIndex, guardrailEnabled, simulateCoFault, data]);
 
-  const careBrief = useMemo(() => {
+  const workerAdapter = useMemo(() => new WorkerGeminiAdapter(), []);
+
+  const localBrief = useMemo(() => {
     if (!evaluation || !currentPoint) return null;
     return buildLocalCareBrief({
       locale,
@@ -143,6 +147,35 @@ export function App() {
       localTime: currentPoint.localTime,
     });
   }, [evaluation, currentPoint, locale]);
+
+  const [aiBrief, setAiBrief] = useState<CareAssistantResponse | null>(null);
+
+  useEffect(() => {
+    if (!evaluation || !currentPoint) {
+      setAiBrief(null);
+      return;
+    }
+    let cancelled = false;
+    workerAdapter
+      .generateBrief({
+        locale,
+        safetyLevel: evaluation.safetyLevel,
+        sensorMode: evaluation.sensorMode,
+        reasonCode: evaluation.reasonCode,
+        disconnectHours: evaluation.disconnectHours,
+        warmupRemainingSec: evaluation.warmupRemainingSec,
+        consecutiveAlertSec: evaluation.consecutiveAnomalies * 20,
+        localTime: currentPoint.localTime,
+      })
+      .then((res) => {
+        if (!cancelled) setAiBrief(res);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [workerAdapter, evaluation, currentPoint, locale]);
+
+  const careBrief = aiBrief ?? localBrief;
 
   const stateKey = `${activeTimelineId}-${evaluation?.reasonCode ?? ''}-${guardrailEnabled}-${simulateCoFault}`;
   const isAcknowledged = acknowledgedKey === stateKey;

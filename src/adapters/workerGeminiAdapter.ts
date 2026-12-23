@@ -5,21 +5,29 @@ import type {
 } from './careAssistant';
 import { buildLocalCareBrief } from './mockCareAdapter';
 
+const briefCache = new Map<string, CareAssistantResponse>();
+
 /**
- * v2 Production Adapter (Reserved Interface for Cloudflare Pages Functions / Workers).
- * Calls POST /api/care-brief which securely holds GEMINI_API_KEY in Worker Secrets.
- * Automatically falls back to the deterministic local brief if the Worker times out (> 3s).
+ * Production Adapter for Cloudflare Workers AI (/api/care-brief).
+ * - Caches responses per distinct (locale, reasonCode, sensorMode) to conserve free daily neurons.
+ * - Automatically falls back to built-in deterministic care briefs if quota is exhausted or > 3.5s timeout.
  */
 export class WorkerGeminiAdapter implements CareAssistantAdapter {
   private endpoint: string;
   private timeoutMs: number;
 
-  constructor(endpoint = '/api/care-brief', timeoutMs = 3000) {
+  constructor(endpoint = '/api/care-brief', timeoutMs = 3500) {
     this.endpoint = endpoint;
     this.timeoutMs = timeoutMs;
   }
 
   async generateBrief(payload: CareContextPayload): Promise<CareAssistantResponse> {
+    const cacheKey = `${payload.locale}:${payload.reasonCode}:${payload.sensorMode}`;
+    const cached = briefCache.get(cacheKey);
+    if (cached) {
+      return cached;
+    }
+
     const controller = new AbortController();
     const timer = window.setTimeout(() => controller.abort(), this.timeoutMs);
 
@@ -32,11 +40,20 @@ export class WorkerGeminiAdapter implements CareAssistantAdapter {
       });
 
       if (!res.ok) {
-        throw new Error(`Worker responded with ${res.status}`);
+        throw new Error(`Worker fallback (${res.status})`);
       }
 
       const data = (await res.json()) as CareAssistantResponse;
-      return { ...data, source: 'llm-worker' };
+      if (!data.headline || !data.explanation || !data.suggestedAction) {
+        throw new Error('Incomplete AI response');
+      }
+
+      const normalized: CareAssistantResponse = {
+        ...data,
+        source: 'llm-worker',
+      };
+      briefCache.set(cacheKey, normalized);
+      return normalized;
     } catch {
       return buildLocalCareBrief(payload);
     } finally {
