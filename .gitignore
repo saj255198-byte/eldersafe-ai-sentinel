@@ -1,0 +1,17 @@
+# Dependencies & Build
+node_modules/
+dist/
+*.tsbuildinfo
+
+# Local Environment & Secrets
+.env
+.env.*
+!.env.example
+
+# Raw Datasets & Course Notebooks (Kept Local Only)
+*.csv
+*.ipynb
+
+# OS & Logs
+.DS_Store
+*.log
