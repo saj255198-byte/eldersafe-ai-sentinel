@@ -20,6 +20,23 @@ export interface Translations {
   >;
   statusHeadlineByReason: Record<string, string>;
   aiCardTitle: string;
+  agentBadgeAi: string;
+  agentBadgeLocal: string;
+  dispatch: {
+    countdownTitle: string;
+    countdownSub: string;
+    cancelBtn: string;
+    dispatchedTitle: string;
+    dispatchedBody: string;
+    dispatchedMeta: string;
+    cancelledText: string;
+    safeNote: string;
+  };
+  askAgent: {
+    placeholder: string;
+    thinking: string;
+    chips: string[];
+  };
   ctaCall: string;
   ctaCallSent: string;
   ctaAck: string;
@@ -143,7 +160,24 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       VIRTUAL_BACKUP_COOKING: '備援守護中・輕微油煙',
       VIRTUAL_BACKUP_DANGER: '備援偵測高風險，請聯絡',
     },
-    aiCardTitle: 'AI 關懷小幫手',
+    aiCardTitle: 'AI 關懷哨兵 Agent',
+    agentBadgeAi: 'Cloudflare AI',
+    agentBadgeLocal: '系統內建',
+    dispatch: {
+      countdownTitle: 'AI 主動應變：未讀時將自動通報 119',
+      countdownSub: '秒後自動發送消防局（模擬）',
+      cancelBtn: '我已看到・取消通報',
+      dispatchedTitle: '已自動通報 119 消防局（模擬演練）',
+      dispatchedBody: '因家屬未讀取緊急通知，AI Agent 已自動傳送台北老家位置與持續氣體異常報告至鄰近消防分隊，並同步推播家屬。',
+      dispatchedMeta: '派案編號 #ES-119-SIM · 狀態：模擬派遣中',
+      cancelledText: '已取消自動通報 119，請記得盡快聯繫爸媽。',
+      safeNote: 'AI 判定無須驚動 119',
+    },
+    askAgent: {
+      placeholder: '問問 AI 哨兵（例：現在要打電話嗎？）',
+      thinking: 'AI 哨兵思考中...',
+      chips: ['為什麼亮這個燈？', '什麼時候會報案 119？', '感測器壞掉還準嗎？'],
+    },
     ctaCall: '打電話給爸媽',
     ctaCallSent: '已開啟電話撥號給 爸爸 / 媽媽',
     ctaAck: '我知道了',
@@ -285,7 +319,24 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       VIRTUAL_BACKUP_COOKING: 'Backup Guard · Mild',
       VIRTUAL_BACKUP_DANGER: 'Backup Hazard — Call Now',
     },
-    aiCardTitle: 'AI Care Assistant',
+    aiCardTitle: 'AI Care Sentinel Agent',
+    agentBadgeAi: 'Cloudflare AI',
+    agentBadgeLocal: 'Built-in',
+    dispatch: {
+      countdownTitle: 'Autonomous Escalation: Auto-119 Alert',
+      countdownSub: 's until simulated 119 dispatch',
+      cancelBtn: 'I Saw This · Cancel 119',
+      dispatchedTitle: 'Auto-Dispatched to 119 Fire Dept (Simulated)',
+      dispatchedBody: 'No family response detected. AI Agent automatically sent home location & sustained gas hazard telemetry to local 119 dispatch.',
+      dispatchedMeta: 'Dispatch #ES-119-SIM · Status: Simulated Dispatch',
+      cancelledText: 'Auto-119 cancelled. Please call your parents soon.',
+      safeNote: 'AI confirmed: No 119 needed',
+    },
+    askAgent: {
+      placeholder: 'Ask AI Agent (e.g., Should I call now?)',
+      thinking: 'AI Agent thinking...',
+      chips: ['Why this alert?', 'When does 119 trigger?', 'Is backup accurate?'],
+    },
     ctaCall: 'Call Mom & Dad',
     ctaCallSent: 'Dialing Mom & Dad...',
     ctaAck: 'Got It',

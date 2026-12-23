@@ -29,6 +29,11 @@ interface CareContextPayload {
   localTime: string;
 }
 
+interface CareAskPayload extends CareContextPayload {
+  question: string;
+  guardrailEnabled: boolean;
+}
+
 function deriveCtaType(
   safetyLevel: CareContextPayload['safetyLevel']
 ): 'NONE' | 'ACKNOWLEDGE' | 'CALL_ELDER' {
@@ -51,18 +56,21 @@ function extractJsonObject(raw: string): Record<string, unknown> | null {
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
+    const origin = request.headers.get('Origin');
 
-    if (url.pathname === '/api/care-brief' && request.method === 'POST') {
-      // Basic same-origin guard so third-party sites cannot abuse Workers AI quota
-      const origin = request.headers.get('Origin');
+    if (
+      (url.pathname === '/api/care-brief' || url.pathname === '/api/care-ask') &&
+      request.method === 'POST'
+    ) {
       if (origin && origin !== url.origin) {
         return Response.json({ error: 'Forbidden origin' }, { status: 403 });
       }
-
       if (!env.AI) {
-        return Response.json({ fallback: true, reason: 'AI binding unavailable' }, { status: 503 });
+        return Response.json({ fallback: true }, { status: 503 });
       }
+    }
 
+    if (url.pathname === '/api/care-brief' && request.method === 'POST') {
       let payload: CareContextPayload;
       try {
         payload = (await request.json()) as CareContextPayload;
@@ -95,7 +103,7 @@ export default {
       });
 
       try {
-        const aiResult = await env.AI.run('@cf/meta/llama-3.1-8b-instruct', {
+        const aiResult = await env.AI!.run('@cf/meta/llama-3.1-8b-instruct', {
           messages: [
             { role: 'system', content: systemPrompt },
             { role: 'user', content: userPrompt },
@@ -125,7 +133,67 @@ export default {
           source: 'llm-worker',
         });
       } catch {
-        // Quota exhausted or transient Workers AI error -> signal client to use built-in brief
+        return Response.json({ fallback: true }, { status: 503 });
+      }
+    }
+
+    if (url.pathname === '/api/care-ask' && request.method === 'POST') {
+      let payload: CareAskPayload;
+      try {
+        payload = (await request.json()) as CareAskPayload;
+      } catch {
+        return Response.json({ error: 'Invalid JSON' }, { status: 400 });
+      }
+
+      if (!payload.question || typeof payload.question !== 'string') {
+        return Response.json({ error: 'Missing question' }, { status: 400 });
+      }
+
+      const isZh = payload.locale === 'zh-TW';
+      const systemPrompt = isZh
+        ? [
+            '你是「獨居長輩居家安全 AI 哨兵」的自主安全應變 Agent，負責向忙碌的台灣上班族子女說明家中現況。',
+            '系統規則：只有「真實持續高風險」或「未開防呆的暴衝」且主人未讀取確認時，才會自動模擬通報 119 消防局；「日常煮飯油煙」與「斷線重開機暖機」絕不亂報 119。',
+            '請根據提供的即時狀態，用親切、簡潔的台灣繁體中文回答（60字內），不要出現任何工程術語（不可提 IsolationForest、MOX、RMSE）。',
+          ].join('\n')
+        : [
+            'You are the autonomous safety Agent for ElderSafe AI Sentinel.',
+            'Policy: Auto-dispatch to 119 fire department (simulated) ONLY triggers on sustained DANGER when the family member does not respond; cooking or reboot warm-up never triggers 119.',
+            'Answer the user question concisely in <= 45 words based on the live home state. Never use ML or sensor jargon.',
+          ].join('\n');
+
+      const contextText = JSON.stringify({
+        safetyLevel: payload.safetyLevel,
+        sensorMode: payload.sensorMode,
+        reasonCode: payload.reasonCode,
+        guardrailEnabled: payload.guardrailEnabled,
+        disconnectHours: payload.disconnectHours ?? null,
+        localTime: payload.localTime,
+      });
+
+      try {
+        const aiResult = await env.AI!.run('@cf/meta/llama-3.1-8b-instruct', {
+          messages: [
+            { role: 'system', content: systemPrompt },
+            {
+              role: 'user',
+              content: `Current home state: ${contextText}\nUser question: ${payload.question.slice(0, 200)}`,
+            },
+          ],
+          max_tokens: 180,
+          temperature: 0.3,
+        });
+
+        const answer = aiResult?.response?.trim();
+        if (!answer) {
+          return Response.json({ fallback: true }, { status: 503 });
+        }
+
+        return Response.json({
+          answer,
+          source: 'llm-worker',
+        });
+      } catch {
         return Response.json({ fallback: true }, { status: 503 });
       }
     }

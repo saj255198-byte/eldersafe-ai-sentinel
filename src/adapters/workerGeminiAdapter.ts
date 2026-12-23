@@ -1,23 +1,30 @@
 import type {
+  CareAskPayload,
+  CareAskResponse,
   CareAssistantAdapter,
   CareAssistantResponse,
   CareContextPayload,
 } from './careAssistant';
-import { buildLocalCareBrief } from './mockCareAdapter';
+import { buildLocalCareAskAnswer, buildLocalCareBrief } from './mockCareAdapter';
 
 const briefCache = new Map<string, CareAssistantResponse>();
 
 /**
- * Production Adapter for Cloudflare Workers AI (/api/care-brief).
- * - Caches responses per distinct (locale, reasonCode, sensorMode) to conserve free daily neurons.
- * - Automatically falls back to built-in deterministic care briefs if quota is exhausted or > 3.5s timeout.
+ * Production Adapter for Cloudflare Workers AI (/api/care-brief & /api/care-ask).
+ * Automatically falls back to built-in deterministic care briefs if quota is exhausted or > 3.5s timeout.
  */
 export class WorkerGeminiAdapter implements CareAssistantAdapter {
   private endpoint: string;
+  private askEndpoint: string;
   private timeoutMs: number;
 
-  constructor(endpoint = '/api/care-brief', timeoutMs = 3500) {
+  constructor(
+    endpoint = '/api/care-brief',
+    askEndpoint = '/api/care-ask',
+    timeoutMs = 3500
+  ) {
     this.endpoint = endpoint;
+    this.askEndpoint = askEndpoint;
     this.timeoutMs = timeoutMs;
   }
 
@@ -56,6 +63,38 @@ export class WorkerGeminiAdapter implements CareAssistantAdapter {
       return normalized;
     } catch {
       return buildLocalCareBrief(payload);
+    } finally {
+      window.clearTimeout(timer);
+    }
+  }
+
+  async askAgent(payload: CareAskPayload): Promise<CareAskResponse> {
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), this.timeoutMs + 1000);
+
+    try {
+      const res = await fetch(this.askEndpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+        signal: controller.signal,
+      });
+
+      if (!res.ok) {
+        throw new Error(`Worker fallback (${res.status})`);
+      }
+
+      const data = (await res.json()) as CareAskResponse;
+      if (!data.answer) {
+        throw new Error('Empty AI answer');
+      }
+
+      return {
+        answer: data.answer,
+        source: 'llm-worker',
+      };
+    } catch {
+      return buildLocalCareAskAnswer(payload);
     } finally {
       window.clearTimeout(timer);
     }

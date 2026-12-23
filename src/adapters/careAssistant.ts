@@ -16,11 +16,21 @@ export interface CareContextPayload {
   localTime: string;
 }
 
+export interface CareAskPayload extends CareContextPayload {
+  question: string;
+  guardrailEnabled: boolean;
+}
+
 export interface CareAssistantResponse {
   headline: string;
   explanation: string;
   suggestedAction: string;
   ctaType: 'NONE' | 'ACKNOWLEDGE' | 'CALL_ELDER';
+  source: 'mock' | 'llm-worker';
+}
+
+export interface CareAskResponse {
+  answer: string;
   source: 'mock' | 'llm-worker';
 }
 

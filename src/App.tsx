@@ -48,6 +48,10 @@ export function App() {
   const [callTriggeredKey, setCallTriggeredKey] = useState<string>('');
   const [pushDismissedKey, setPushDismissedKey] = useState<string>('');
   const [mobileControlsOpen, setMobileControlsOpen] = useState<boolean>(true);
+  const [dispatchStatus, setDispatchStatus] = useState<
+    'IDLE' | 'COUNTDOWN' | 'DISPATCHED' | 'CANCELLED'
+  >('IDLE');
+  const [dispatchCountdown, setDispatchCountdown] = useState<number | null>(null);
 
   const t = TRANSLATIONS[locale];
 
@@ -183,6 +187,49 @@ export function App() {
   const isPushVisible =
     evaluation?.safetyLevel === 'DANGER' && pushDismissedKey !== stateKey;
 
+  // Autonomous AI Agent 119 escalation countdown when DANGER is unattended
+  useEffect(() => {
+    if (evaluation?.safetyLevel !== 'DANGER') {
+      setDispatchStatus('IDLE');
+      setDispatchCountdown(null);
+      return;
+    }
+    setDispatchStatus('COUNTDOWN');
+    setDispatchCountdown(10);
+  }, [stateKey, evaluation?.safetyLevel]);
+
+  useEffect(() => {
+    if (dispatchStatus !== 'COUNTDOWN' || dispatchCountdown === null) return;
+    if (dispatchCountdown <= 0) {
+      setDispatchStatus('DISPATCHED');
+      return;
+    }
+    const id = window.setTimeout(() => {
+      setDispatchCountdown((c) => (c !== null ? c - 1 : null));
+    }, 1000);
+    return () => window.clearTimeout(id);
+  }, [dispatchStatus, dispatchCountdown]);
+
+  const handleCancelDispatch = () => {
+    setDispatchStatus('CANCELLED');
+    setDispatchCountdown(null);
+  };
+
+  const handleAskAgent = async (question: string) => {
+    return workerAdapter.askAgent({
+      locale,
+      safetyLevel: evaluation?.safetyLevel ?? 'SAFE',
+      sensorMode: evaluation?.sensorMode ?? 'PRIMARY',
+      reasonCode: evaluation?.reasonCode ?? 'BASELINE_STABLE',
+      disconnectHours: evaluation?.disconnectHours,
+      warmupRemainingSec: evaluation?.warmupRemainingSec,
+      consecutiveAlertSec: (evaluation?.consecutiveAnomalies ?? 0) * 20,
+      localTime: currentPoint?.localTime ?? '12:00:00',
+      question,
+      guardrailEnabled,
+    });
+  };
+
   const pushBody =
     evaluation?.reasonCode === 'RAW_SPIKE_UNFILTERED'
       ? t.pushAlert.unfilteredBody
@@ -295,8 +342,15 @@ export function App() {
               safetyLevel={evaluation.safetyLevel}
               acknowledged={isAcknowledged}
               callTriggered={isCallTriggered}
+              dispatchCountdown={dispatchCountdown}
+              dispatchStatus={dispatchStatus}
+              onCancelDispatch={handleCancelDispatch}
               onAcknowledge={() => setAcknowledgedKey(stateKey)}
-              onCallElder={() => setCallTriggeredKey(stateKey)}
+              onCallElder={() => {
+                setCallTriggeredKey(stateKey);
+                handleCancelDispatch();
+              }}
+              onAskAgent={handleAskAgent}
               t={t}
             />
 
